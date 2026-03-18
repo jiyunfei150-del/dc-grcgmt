@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>财务后台 - 数据安全管控流程（方案二）</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #f0f4f8;
+    font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    color: #1e293b;
+    min-height: 100vh;
+    padding: 40px 24px 80px;
+  }
+
+  .page {
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+
+  .header-tag {
+    display: inline-block;
+    background: #3b82f6;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 12px;
+    border-radius: 100px;
+    letter-spacing: 0.08em;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+
+  .header h1 {
+    font-size: 26px;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 6px;
+  }
+
+  .header p {
+    font-size: 13px;
+    color: #64748b;
+  }
+
+  /* Compare bar */
+  .compare-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .compare-item {
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 12px;
+    line-height: 1.8;
+  }
+
+  .compare-old {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+  }
+
+  .compare-old .compare-label { font-weight: 600; color: #dc2626; margin-bottom: 6px; }
+  .compare-old li { color: #7f1d1d; list-style: none; padding-left: 14px; position: relative; }
+  .compare-old li::before { content: '✗'; position: absolute; left: 0; color: #dc2626; }
+
+  .compare-new {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+  }
+
+  .compare-new .compare-label { font-weight: 600; color: #16a34a; margin-bottom: 6px; }
+  .compare-new li { color: #14532d; list-style: none; padding-left: 14px; position: relative; }
+  .compare-new li::before { content: '✓'; position: absolute; left: 0; color: #16a34a; }
+
+  /* Legend */
+  .legend-box {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 28px;
+  }
+
+  .legend-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 12px;
+  }
+
+  .legend-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #475569;
+  }
+
+  .legend-shape {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ls-rect {
+    width: 32px; height: 18px;
+    border-radius: 4px;
+  }
+
+  .ls-diamond {
+    width: 18px; height: 18px;
+    transform: rotate(45deg);
+    border-radius: 2px;
+  }
+
+  .ls-line {
+    width: 32px;
+    height: 3px;
+    border-radius: 2px;
+  }
+
+  .ls-line-dashed {
+    width: 32px;
+    height: 0;
+    border-top: 2px dashed;
+  }
+
+  /* Main flow area */
+  .flow-area {
+    display: grid;
+    grid-template-columns: 1fr 220px;
+    gap: 24px;
+    align-items: start;
+    margin-bottom: 40px;
+  }
+
+  /* Flow nodes */
+  .flow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  /* Node types */
+  .node {
+    width: 100%;
+    max-width: 560px;
+    position: relative;
+  }
+
+  .node-inner {
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+
+  .node-icon {
+    font-size: 16px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .node-content { flex: 1; }
+  .node-title { font-weight: 600; margin-bottom: 2px; }
+  .node-desc { font-size: 11.5px; font-weight: 400; opacity: 0.75; line-height: 1.5; }
+
+  .node-tag {
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 100px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    flex-shrink: 0;
+    align-self: flex-start;
+    margin-top: 2px;
+  }
+
+  /* Standard step */
+  .step { background: #fff; border: 1px solid #e2e8f0; color: #1e293b; }
+  .step .node-tag { background: #e2e8f0; color: #64748b; }
+
+  /* New step (added in 方案二) */
+  .step-new { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; }
+  .step-new .node-tag { background: #bfdbfe; color: #1d4ed8; }
+
+  /* Check/gate */
+  .check { background: #fffbeb; border: 1px solid #fde68a; color: #78350f; }
+  .check .node-tag { background: #fde68a; color: #92400e; }
+
+  /* AI node */
+  .ai-node { background: #f5f3ff; border: 1px solid #c4b5fd; color: #3b0764; }
+  .ai-node .node-tag { background: #c4b5fd; color: #4c1d95; }
+
+  /* Block/reject */
+  .block-node { background: #fef2f2; border: 1px solid #fecaca; color: #7f1d1d; }
+  .block-node .node-tag { background: #fecaca; color: #991b1b; }
+
+  /* End/success */
+  .end-node { background: #f0fdf4; border: 1px solid #bbf7d0; color: #14532d; }
+  .end-node .node-tag { background: #bbf7d0; color: #15803d; }
+
+  /* Decision diamond */
+  .decision-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 560px;
+    position: relative;
+    padding: 4px 0;
+  }
+
+  .diamond {
+    background: #fff7ed;
+    border: 2px solid #fed7aa;
+    transform: rotate(45deg);
+    width: 80px;
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    flex-shrink: 0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+
+  .diamond-text {
+    transform: rotate(-45deg);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #92400e;
+    text-align: center;
+    line-height: 1.3;
+    white-space: pre-line;
+  }
+
+  /* Arrows */
+  .arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 560px;
+  }
+
+  .arrow-line {
+    width: 2px;
+    height: 20px;
+  }
+
+  .arrow-head {
+    width: 0; height: 0;
+    border-left: 7px solid transparent;
+    border-right: 7px solid transparent;
+  }
+
+  .arrow-normal .arrow-line { background: #94a3b8; }
+  .arrow-normal .arrow-head { border-top: 9px solid #94a3b8; }
+
+  .arrow-pass .arrow-line { background: #22c55e; }
+  .arrow-pass .arrow-head { border-top: 9px solid #22c55e; }
+
+  .arrow-fail .arrow-line { background: #ef4444; }
+  .arrow-fail .arrow-head { border-top: 9px solid #ef4444; }
+
+  .arrow-ai .arrow-line { background: #8b5cf6; }
+  .arrow-ai .arrow-head { border-top: 9px solid #8b5cf6; }
+
+  .arrow-label {
+    font-size: 10px;
+    color: #64748b;
+    background: #f8fafc;
+    padding: 1px 8px;
+    border-radius: 100px;
+    border: 1px solid #e2e8f0;
+    margin: 2px 0;
+    white-space: nowrap;
+  }
+
+  /* Branch layout */
+  .branch-row {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    max-width: 560px;
+  }
+
+  .branch-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .branch-label-tag {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 100px;
+    white-space: nowrap;
+  }
+
+  .bl-l1 { background: #fee2e2; color: #dc2626; }
+  .bl-l2 { background: #fef9c3; color: #ca8a04; }
+  .bl-l3 { background: #dcfce7; color: #16a34a; }
+  .bl-hit { background: #dbeafe; color: #2563eb; }
+  .bl-miss { background: #f1f5f9; color: #64748b; }
+
+  .small-node {
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    text-align: center;
+    width: 100%;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .sn-red { background: #fef2f2; border: 1px solid #fecaca; color: #7f1d1d; }
+  .sn-yellow { background: #fffbeb; border: 1px solid #fde68a; color: #78350f; }
+  .sn-green { background: #f0fdf4; border: 1px solid #bbf7d0; color: #14532d; }
+  .sn-blue { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; }
+  .sn-gray { background: #f8fafc; border: 1px solid #e2e8f0; color: #475569; }
+  .sn-purple { background: #f5f3ff; border: 1px solid #c4b5fd; color: #3b0764; }
+
+  /* Right panel: data stores */
+  .stores {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: sticky;
+    top: 20px;
+  }
+
+  .store-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 12px;
+  }
+
+  .store-title {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .store-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  .store-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 11px;
+    color: #475569;
+  }
+
+  .store-row:last-child { border-bottom: none; }
+
+  .store-key { color: #0f172a; font-weight: 500; min-width: 70px; }
+  .store-val { color: #3b82f6; font-family: monospace; font-size: 10.5px; }
+
+  .store-arrow { color: #94a3b8; font-size: 10px; }
+
+  .badge-small {
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 100px;
+  }
+
+  .bs-red { background: #fee2e2; color: #dc2626; }
+  .bs-yellow { background: #fef9c3; color: #ca8a04; }
+  .bs-green { background: #dcfce7; color: #16a34a; }
+
+  /* Detail section */
+  .detail-section {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 24px;
+    margin-top: 8px;
+  }
+
+  .detail-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .detail-item {}
+
+  .detail-item-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .detail-item-num {
+    width: 20px; height: 20px;
+    background: #3b82f6;
+    color: #fff;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .detail-item ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  .detail-item li {
+    font-size: 12px;
+    color: #475569;
+    line-height: 1.8;
+    padding-left: 14px;
+    position: relative;
+  }
+
+  .detail-item li::before {
+    content: '—';
+    position: absolute;
+    left: 0;
+    color: #cbd5e1;
+  }
+
+  .detail-item li strong { color: #0f172a; }
+
+  .spacer4 { height: 4px; width: 100%; max-width: 560px; }
+  .spacer8 { height: 8px; width: 100%; max-width: 560px; }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    margin-top: 48px;
+    font-size: 12px;
+    color: #94a3b8;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 20px;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-tag">方案二 · 全链路假名化</div>
+    <h1>财务后台 · 数据安全管控流程</h1>
+    <p>在方案一基础上，新增查询重写 + 语义假名化 + 反向翻译，彻底解决 AI 上下文泄露问题</p>
+  </div>
+
+  <!-- Compare bar -->
+  <div class="compare-bar">
+    <div class="compare-item compare-old">
+      <div class="compare-label">❌ 方案一的问题</div>
+      <ul>
+        <li>用户说实体名，AI 上下文就知道了</li>
+        <li>32位乱码脱敏，AI 分析能力归零</li>
+        <li>没有反向翻译，用户看到假名看不懂</li>
+        <li>SQL 解析不完整，复杂 SQL 失效</li>
+      </ul>
+    </div>
+    <div class="compare-item compare-new">
+      <div class="compare-label">✅ 方案二的改进</div>
+      <ul>
+        <li>查询重写：实体名在进入 AI 前先替换</li>
+        <li>语义假名：项目-A271 而非随机乱码</li>
+        <li>反向翻译：AI 输出后再还原给用户</li>
+        <li>视图完整性校验，缺视图直接拦截</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend-box">
+    <div class="legend-title">图例</div>
+    <div class="legend-grid">
+      <div class="legend-item">
+        <div class="legend-shape"><div class="ls-line" style="background:#94a3b8"></div></div>
+        常规流转
+      </div>
+      <div class="legend-item">
+        <div class="legend-shape"><div class="ls-line" style="background:#22c55e"></div></div>
+        检测通过
+      </div>
+      <div class="legend-item">
+        <div class="legend-shape"><div class="ls-line" style="background:#ef4444"></div></div>
+        未通过，打回
+      </div>
+      <div class="legend-item">
+        <div class="legend-shape"><div class="ls-rect" style="background:#e2e8f0;border:1px solid #cbd5e1"></div></div>
+        标准步骤
+      </div>
+      <div class="legend-item">
+        <div class="legend-shape"><div class="ls-rect" style="background:#fef9c3;border:1px solid #fde68a"></div></div>
+        检测关卡
+      </div>
+      <div class="legend-item">
+        <div class="legend-shape"><div class="ls-rect" style="background:#eff6ff;border:1px solid #bfdbfe"></div></div>
+        新增步骤（方案二）
+      </div>
+      <div class="legend-item">
+        <div class="legend-shape"><div class="ls-rect" style="background:#f5f3ff;border:1px solid #c4b5fd"></div></div>
+        AI 处理步骤
+      </div>
+      <div class="legend-item">
+        <div class="legend-shape"><div class="ls-diamond" style="background:#fff7ed;border:2px solid #fed7aa"></div></div>
+        决策判断
+      </div>
+      <div class="legend-item">
+        <div class="legend-shape"><div class="ls-line-dashed" style="border-color:#94a3b8"></div></div>
+        可选流转
+      </div>
+    </div>
+  </div>
+
+  <!-- Flow area -->
+  <div class="flow-area">
+
+    <!-- Main flow -->
+    <div class="flow">
+
+      <!-- START -->
+      <div class="node">
+        <div class="node-inner step">
+          <div class="node-icon">💬</div>
+          <div class="node-content">
+            <div class="node-title">用户通过 OpenClaw 提问</div>
+            <div class="node-desc">「跃动小子上个月各个渠道的利润排序」</div>
+          </div>
+          <div class="node-tag">入口</div>
+        </div>
+      </div>
+
+      <div class="arrow arrow-normal"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+
+      <!-- L4: 实体识别 -->
+      <div class="node">
+        <div class="node-inner step-new">
+          <div class="node-icon">🔍</div>
+          <div class="node-content">
+            <div class="node-title">【新增】L4 查询重写 · 实体识别</div>
+            <div class="node-desc">扫描问题中的实体名 → 查询 entity_mapping 词库</div>
+          </div>
+          <div class="node-tag">新增</div>
+        </div>
+      </div>
+
+      <div class="spacer4"></div>
+
+      <!-- Branch: hit / miss -->
+      <div class="branch-row">
+        <div class="branch-col">
+          <div class="branch-label-tag bl-hit">命中</div>
+          <div class="arrow arrow-pass"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+          <div class="small-node sn-blue">
+            <strong>替换为假名</strong><br>
+            <span style="font-size:11px">跃动小子 → 项目-A271</span>
+          </div>
+        </div>
+        <div class="branch-col">
+          <div class="branch-label-tag bl-miss">未命中</div>
+          <div class="arrow arrow-normal" style="opacity:0.5"><div class="arrow-line" style="border-top:2px dashed #94a3b8;height:0;background:none;margin:8px 0"></div></div>
+          <div class="small-node sn-gray" style="border-style:dashed">
+            <strong style="color:#64748b">可选：AI 辅助识别</strong><br>
+            <span style="font-size:11px">动态建映射 / 放行原值</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="arrow arrow-normal"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+
+      <!-- SQL生成 + 表检查 -->
+      <div class="node">
+        <div class="node-inner check">
+          <div class="node-icon">📋</div>
+          <div class="node-content">
+            <div class="node-title">AI 生成 SQL · 表级别检查</div>
+            <div class="node-desc">查询 schema_registry，判断 SQL 涉及表的数据级别</div>
+          </div>
+          <div class="node-tag">检测关卡</div>
+        </div>
+      </div>
+
+      <div class="spacer4"></div>
+
+      <!-- Branch: L1/L2/L3 -->
+      <div class="branch-row">
+        <div class="branch-col">
+          <div class="branch-label-tag bl-l1">Level 1</div>
+          <div class="arrow arrow-fail"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+          <div class="small-node sn-red">
+            <strong>🚫 拦截</strong><br>
+            <span style="font-size:11px">禁止 AI 访问<br>返回拒绝提示</span>
+          </div>
+        </div>
+        <div class="branch-col">
+          <div class="branch-label-tag bl-l2">Level 2</div>
+          <div class="arrow arrow-normal"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+          <div class="small-node sn-yellow">
+            <strong>🔀 替换孪生视图</strong><br>
+            <span style="font-size:11px">app_info → twin_app_info<br>order → twin_order</span>
+          </div>
+        </div>
+        <div class="branch-col">
+          <div class="branch-label-tag bl-l3">Level 3</div>
+          <div class="arrow arrow-pass"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+          <div class="small-node sn-green">
+            <strong>✅ 直接查询</strong><br>
+            <span style="font-size:11px">普通指标<br>金额/订单数等</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="arrow arrow-normal"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+
+      <!-- 孪生视图完整性校验 -->
+      <div class="node">
+        <div class="node-inner step-new">
+          <div class="node-icon">🛡️</div>
+          <div class="node-content">
+            <div class="node-title">【新增】孪生视图完整性校验</div>
+            <div class="node-desc">检查所有 L2 表是否均有对应孪生视图，缺一则拦截</div>
+          </div>
+          <div class="node-tag">新增</div>
+        </div>
+      </div>
+
+      <div class="spacer4"></div>
+
+      <div class="branch-row">
+        <div class="branch-col">
+          <div class="branch-label-tag bl-l1">缺少视图</div>
+          <div class="arrow arrow-fail"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+          <div class="small-node sn-red"><strong>🚫 强制拦截</strong><br><span style="font-size:11px">视图缺失=数据泄露风险</span></div>
+        </div>
+        <div class="branch-col">
+          <div class="branch-label-tag bl-l3">视图完整</div>
+          <div class="arrow arrow-pass"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+          <div class="small-node sn-green"><strong>✅ 继续执行</strong><br><span style="font-size:11px">所有敏感表已被覆盖</span></div>
+        </div>
+      </div>
+
+      <div class="arrow arrow-ai"><div class="arrow-line"></div><div class="arrow-label">孪生视图数据（全假名）</div><div class="arrow-head"></div></div>
+
+      <!-- AI 分析 -->
+      <div class="node">
+        <div class="node-inner ai-node">
+          <div class="node-icon">🤖</div>
+          <div class="node-content">
+            <div class="node-title">AI 分析处理（AI 访问分支）</div>
+            <div class="node-desc">接收假名化问题 + 孪生视图数据，全程看不到真实实体名</div>
+          </div>
+          <div class="node-tag">AI</div>
+        </div>
+      </div>
+
+      <div class="arrow arrow-normal"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+
+      <!-- 二次扫描 -->
+      <div class="node">
+        <div class="node-inner check">
+          <div class="node-icon">🔎</div>
+          <div class="node-content">
+            <div class="node-title">二次扫描 · 敏感信息检测</div>
+            <div class="node-desc">检测 AI 输出：身份证号 / 手机号 / 真实公司名 / 真实项目名</div>
+          </div>
+          <div class="node-tag">检测关卡</div>
+        </div>
+      </div>
+
+      <div class="spacer4"></div>
+
+      <div class="branch-row">
+        <div class="branch-col">
+          <div class="branch-label-tag bl-l1">发现敏感词</div>
+          <div class="arrow arrow-fail"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+          <div class="small-node sn-red"><strong>🚫 打回</strong><br><span style="font-size:11px">阻止交付，记录日志</span></div>
+        </div>
+        <div class="branch-col">
+          <div class="branch-label-tag bl-l3">全部通过</div>
+          <div class="arrow arrow-pass"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+          <div class="small-node sn-green"><strong>✅ 继续</strong><br><span style="font-size:11px">进入反向翻译环节</span></div>
+        </div>
+      </div>
+
+      <div class="arrow arrow-normal"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+
+      <!-- L5: 反向翻译 -->
+      <div class="node">
+        <div class="node-inner step-new">
+          <div class="node-icon">🔁</div>
+          <div class="node-content">
+            <div class="node-title">【新增】L5 反向翻译 · 假名还原</div>
+            <div class="node-desc">项目-A271 → 跃动小子　渠道-C001 → OPPO　渠道-C002 → VIVO</div>
+          </div>
+          <div class="node-tag">新增</div>
+        </div>
+      </div>
+
+      <div class="arrow arrow-pass"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+
+      <!-- END -->
+      <div class="node">
+        <div class="node-inner end-node">
+          <div class="node-icon">✨</div>
+          <div class="node-content">
+            <div class="node-title">用户收到分析结果</div>
+            <div class="node-desc">「跃动小子上月渠道利润：OPPO 500万 > VIVO 300万 > 华为 200万」</div>
+          </div>
+          <div class="node-tag">输出</div>
+        </div>
+      </div>
+
+    </div><!-- /flow -->
+
+    <!-- Right: stores -->
+    <div class="stores">
+
+      <div class="store-card">
+        <div class="store-title">
+          <div class="store-dot" style="background:#f59e0b"></div>
+          <span style="color:#92400e">Schema Registry</span>
+        </div>
+        <div class="store-row">
+          <span class="store-key">user.phone</span>
+          <span class="store-arrow">→</span>
+          <span class="badge-small bs-red">L1</span>
+        </div>
+        <div class="store-row">
+          <span class="store-key">app.app_name</span>
+          <span class="store-arrow">→</span>
+          <span class="badge-small bs-yellow">L2</span>
+        </div>
+        <div class="store-row">
+          <span class="store-key">order.channel</span>
+          <span class="store-arrow">→</span>
+          <span class="badge-small bs-yellow">L2</span>
+        </div>
+        <div class="store-row">
+          <span class="store-key">order.amount</span>
+          <span class="store-arrow">→</span>
+          <span class="badge-small bs-green">L3</span>
+        </div>
+      </div>
+
+      <div class="store-card">
+        <div class="store-title">
+          <div class="store-dot" style="background:#3b82f6"></div>
+          <span style="color:#1e3a8a">Entity Mapping</span>
+        </div>
+        <div class="store-row">
+          <span class="store-key">跃动小子</span>
+          <span class="store-arrow">↔</span>
+          <span class="store-val">项目-A271</span>
+        </div>
+        <div class="store-row">
+          <span class="store-key">OPPO</span>
+          <span class="store-arrow">↔</span>
+          <span class="store-val">渠道-C001</span>
+        </div>
+        <div class="store-row">
+          <span class="store-key">VIVO</span>
+          <span class="store-arrow">↔</span>
+          <span class="store-val">渠道-C002</span>
+        </div>
+        <div class="store-row">
+          <span class="store-key">华为</span>
+          <span class="store-arrow">↔</span>
+          <span class="store-val">渠道-C003</span>
+        </div>
+      </div>
+
+      <div class="store-card">
+        <div class="store-title">
+          <div class="store-dot" style="background:#22c55e"></div>
+          <span style="color:#14532d">孪生视图层</span>
+        </div>
+        <div style="font-size:11px;color:#475569;line-height:1.8">
+          <div style="padding:4px 0;border-bottom:1px solid #f1f5f9">
+            <span style="color:#0f172a;font-weight:500">twin_app_info</span><br>
+            app_name → 假名
+          </div>
+          <div style="padding:4px 0;border-bottom:1px solid #f1f5f9">
+            <span style="color:#0f172a;font-weight:500">twin_order</span><br>
+            channel_code → 假名
+          </div>
+          <div style="padding:4px 0">
+            <span style="color:#0f172a;font-weight:500">twin_user</span><br>
+            phone → 138****1234
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /flow-area -->
+
+  <!-- Detail section -->
+  <div class="detail-section">
+    <div class="detail-title">流程详细说明</div>
+    <div class="detail-grid">
+
+      <div class="detail-item">
+        <div class="detail-item-title">
+          <div class="detail-item-num" style="background:#eff6ff;color:#1d4ed8">1</div>
+          数据分类分级（基础配置）
+        </div>
+        <ul>
+          <li>建立 <strong>schema_registry</strong>，逐表逐字段打标 L1/L2/L3</li>
+          <li><strong>L1 最高级</strong>：禁止任何形式传出，直接拦截</li>
+          <li><strong>L2 次高级</strong>：必须替换为孪生视图（语义假名）后才可用</li>
+          <li><strong>L3 普通级</strong>：数值指标，可直接传给 AI 分析</li>
+          <li>新增表/字段需人工补录，无法自动感知</li>
+        </ul>
+      </div>
+
+      <div class="detail-item">
+        <div class="detail-item-title">
+          <div class="detail-item-num" style="background:#eff6ff;color:#1d4ed8">2</div>
+          查询重写（方案二新增）
+        </div>
+        <ul>
+          <li>用户问题进入 AI 前，先扫描实体名</li>
+          <li>命中 entity_mapping → <strong>替换为假名</strong>，AI 看不到真实名称</li>
+          <li>未命中 → 可选 AI 辅助识别并动态建映射</li>
+          <li>彻底解决<strong>上下文泄露</strong>问题（方案一最大漏洞）</li>
+        </ul>
+      </div>
+
+      <div class="detail-item">
+        <div class="detail-item-title">
+          <div class="detail-item-num" style="background:#eff6ff;color:#1d4ed8">3</div>
+          孪生视图（语义假名化）
+        </div>
+        <ul>
+          <li>视图通过 JOIN entity_mapping 返回<strong>语义假名</strong>，而非乱码</li>
+          <li>一致性原则：同一真实值永远映射同一假名</li>
+          <li>跨表 JOIN 仍可用数字 ID 关联，假名不破坏表间结构</li>
+          <li>上线前必须校验所有 L2 表均有视图覆盖</li>
+        </ul>
+      </div>
+
+      <div class="detail-item">
+        <div class="detail-item-title">
+          <div class="detail-item-num" style="background:#eff6ff;color:#1d4ed8">4</div>
+          反向翻译（方案二新增）
+        </div>
+        <ul>
+          <li>AI 输出后，扫描结果中的假名 → 替换回真实名称</li>
+          <li>用户最终看到的是<strong>真实项目名 + 渠道名</strong></li>
+          <li>二次扫描在反向翻译之前执行，用真实名作为检测词库</li>
+          <li>注意：AI 改写假名格式（渠道-C001→C001）会导致翻译失效</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="footer">
+    Generated by 小D · DataClaw &nbsp;·&nbsp; 财务后台 数据安全管控流程 方案二 &nbsp;·&nbsp; 2026
+  </div>
+
+</div>
+</body>
+</html>
